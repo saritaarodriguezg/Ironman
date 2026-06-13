@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S — Intelligent Assistant</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="j-app">
+
+    <!-- Sidebar -->
+    <aside class="j-sidebar">
+      <div class="j-brand">
+        <div class="j-orb">
+          <div class="j-orb-ring"></div>
+          <div class="j-orb-core"></div>
+        </div>
+        <div class="j-brand-text">
+          <span class="j-brand-name">J.A.R.V.I.S</span>
+          <span class="j-brand-sub">Intelligence System</span>
+        </div>
+      </div>
+
+      <nav class="j-nav">
+        <button class="j-nav-item active" data-panel="chat" onclick="App.switchPanel('chat', this)">
+          <i class="ti ti-message-circle"></i>
+          <span>Chat</span>
+        </button>
+        <button class="j-nav-item" data-panel="research" onclick="App.switchPanel('research', this)">
+          <i class="ti ti-world-search"></i>
+          <span>Research</span>
+        </button>
+        <button class="j-nav-item" data-panel="tasks" onclick="App.switchPanel('tasks', this)">
+          <i class="ti ti-checkbox"></i>
+          <span>Tasks</span>
+        </button>
+        <button class="j-nav-item" data-panel="vision" onclick="App.switchPanel('vision', this)">
+          <i class="ti ti-eye"></i>
+          <span>Vision</span>
+        </button>
+        <button class="j-nav-item" data-panel="code" onclick="App.switchPanel('code', this)">
+          <i class="ti ti-terminal-2"></i>
+          <span>Code</span>
+        </button>
+        <button class="j-nav-item" data-panel="memory" onclick="App.switchPanel('memory', this)">
+          <i class="ti ti-brain"></i>
+          <span>Memory</span>
+        </button>
+      </nav>
+
+      <div class="j-sidebar-footer">
+        <div class="j-status-row">
+          <div class="j-status-dot" id="statusDot"></div>
+          <span class="j-status-label" id="statusLabel">Online</span>
+        </div>
+        <button class="j-settings-btn" onclick="App.openSettings()">
+          <i class="ti ti-settings"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="j-main">
+
+      <!-- API Key Banner (shown if no key set) -->
+      <div class="j-api-banner" id="apiBanner">
+        <i class="ti ti-key"></i>
+        <span>Set your Anthropic API key to enable live AI responses.</span>
+        <button onclick="App.openSettings()">Configure now</button>
+        <button class="j-banner-close" onclick="document.getElementById('apiBanner').style.display='none'">
+          <i class="ti ti-x"></i>
+        </button>
+      </div>
+
+      <!-- CHAT PANEL -->
+      <section class="j-panel active" id="panel-chat">
+        <div class="j-panel-header">
+          <h1>Conversational Intelligence</h1>
+          <span class="j-model-badge" id="modelBadge">claude-sonnet-4-6</span>
+        </div>
+        <div class="j-chat-log" id="chatLog">
+          <div class="j-msg jarvis">
+            <div class="j-avatar jarvis-av"><i class="ti ti-bolt"></i></div>
+            <div class="j-bubble">
+              Good evening. All systems are operational. How may I assist you today, sir?
+            </div>
+          </div>
+        </div>
+        <div class="j-quick-chips" id="quickChips">
+          <button class="j-chip" onclick="App.sendChat('Give me a briefing on today\'s priorities')">Today's briefing</button>
+          <button class="j-chip" onclick="App.sendChat('What can you help me with?')">Capabilities</button>
+          <button class="j-chip" onclick="App.sendChat('Run a system diagnostic check')">Diagnostics</button>
+          <button class="j-chip" onclick="App.sendChat('Summarize my recent tasks')">Task summary</button>
+        </div>
+        <div class="j-input-bar">
+          <textarea id="chatInput" class="j-textarea" placeholder="Speak your command…" rows="1"
+            onkeydown="App.handleChatKey(event)"
+            oninput="App.autoResize(this)"></textarea>
+          <button class="j-send-btn" id="sendBtn" onclick="App.sendChat()" aria-label="Send">
+            <i class="ti ti-send"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- RESEARCH PANEL -->
+      <section class="j-panel" id="panel-research">
+        <div class="j-panel-header">
+          <h1>Research & Retrieval</h1>
+        </div>
+        <div class="j-research-body">
+          <div class="j-search-bar">
+            <i class="ti ti-search j-search-icon"></i>
+            <input type="text" id="researchInput" placeholder="Ask anything — I'll find and synthesize the answer…"
+              onkeydown="if(event.key==='Enter') App.doResearch()" />
+            <button class="j-research-btn" onclick="App.doResearch()">Search</button>
+          </div>
+          <div id="researchResult" class="j-research-result"></div>
+          <div class="j-research-suggestions">
+            <p class="j-section-eyebrow">Suggested queries</p>
+            <div class="j-suggest-grid">
+              <button class="j-suggest-card" onclick="App.fillResearch('Explain quantum computing in simple terms')">
+                <i class="ti ti-atom"></i>
+                <span>Quantum computing explained</span>
+              </button>
+              <button class="j-suggest-card" onclick="App.fillResearch('Latest breakthroughs in AI research 2025')">
+                <i class="ti ti-sparkles"></i>
+                <span>Latest AI breakthroughs</span>
+              </button>
+              <button class="j-suggest-card" onclick="App.fillResearch('How does arc reactor technology work conceptually?')">
+                <i class="ti ti-bolt"></i>
+                <span>Arc reactor concepts</span>
+              </button>
+              <button class="j-suggest-card" onclick="App.fillResearch('Best productivity frameworks for engineers')">
+                <i class="ti ti-layout-grid"></i>
+                <span>Productivity frameworks</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TASKS PANEL -->
+      <section class="j-panel" id="panel-tasks">
+        <div class="j-panel-header">
+          <h1>Task Management</h1>
+          <span class="j-task-count" id="taskCount">0 remaining</span>
+        </div>
+        <div class="j-tasks-body">
+          <div class="j-add-task-bar">
+            <input type="text" id="newTaskInput" placeholder="Add a new directive…"
+              onkeydown="if(event.key==='Enter') App.addTask()" />
+            <select id="taskPriority">
+              <option value="high">High</option>
+              <option value="med" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <button class="j-add-btn" onclick="App.addTask()">
+              <i class="ti ti-plus"></i> Add
+            </button>
+          </div>
+          <div class="j-task-list" id="taskList"></div>
+          <button class="j-summarize-btn" onclick="App.summarizeTasks()">
+            <i class="ti ti-brain"></i> Ask JARVIS to summarize tasks
+          </button>
+          <div id="taskSummary" class="j-task-summary"></div>
+        </div>
+      </section>
+
+      <!-- VISION PANEL -->
+      <section class="j-panel" id="panel-vision">
+        <div class="j-panel-header">
+          <h1>Multimodal Vision</h1>
+        </div>
+        <div class="j-vision-body">
+          <div class="j-vision-modes">
+            <button class="j-mode-btn active" data-mode="describe" onclick="App.setVisionMode('describe', this)">
+              <i class="ti ti-eye"></i> Describe
+            </button>
+            <button class="j-mode-btn" data-mode="analyze" onclick="App.setVisionMode('analyze', this)">
+              <i class="ti ti-scan"></i> Analyze
+            </button>
+            <button class="j-mode-btn" data-mode="extract" onclick="App.setVisionMode('extract', this)">
+              <i class="ti ti-file-text"></i> Extract text
+            </button>
+            <button class="j-mode-btn" data-mode="threat" onclick="App.setVisionMode('threat', this)">
+              <i class="ti ti-shield-search"></i> Threat assess
+            </button>
+          </div>
+          <div class="j-upload-zone" id="visionDropZone">
+            <input type="file" accept="image/*" id="imageUpload" onchange="App.handleImage(this)" />
+            <i class="ti ti-photo-up j-upload-icon"></i>
+            <p>Drop an image or click to upload</p>
+            <span>JPG, PNG, WebP, GIF supported</span>
+          </div>
+          <div class="j-vision-preview" id="visionPreview" style="display:none">
+            <img id="previewImg" src="" alt="Uploaded image for analysis" />
+            <div class="j-vision-result" id="visionResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CODE PANEL -->
+      <section class="j-panel" id="panel-code">
+        <div class="j-panel-header">
+          <h1>Code Intelligence</h1>
+          <select class="j-lang-select" id="langSelect">
+            <option>Python</option>
+            <option>JavaScript</option>
+            <option>TypeScript</option>
+            <option>Bash</option>
+            <option>SQL</option>
+            <option>Rust</option>
+            <option>Go</option>
+          </select>
+        </div>
+        <div class="j-code-body">
+          <div class="j-code-prompt-bar">
+            <input type="text" id="codePromptInput" placeholder="Describe what you need — e.g. 'a recursive Fibonacci function'…"
+              onkeydown="if(event.key==='Enter') App.generateCode()" />
+            <button class="j-gen-btn" onclick="App.generateCode()">
+              <i class="ti ti-sparkles"></i> Generate
+            </button>
+          </div>
+          <div class="j-editor-wrapper">
+            <div class="j-editor-header">
+              <span class="j-editor-label" id="editorLabel">editor.py</span>
+              <div class="j-editor-actions">
+                <button onclick="App.explainCode()"><i class="ti ti-info-circle"></i> Explain</button>
+                <button onclick="App.debugCode()"><i class="ti ti-bug"></i> Debug</button>
+                <button onclick="App.copyCode()"><i class="ti ti-copy"></i> Copy</button>
+              </div>
+            </div>
+            <textarea id="codeEditor" class="j-code-editor" spellcheck="false"
+              placeholder="# Paste your code here, or use the prompt bar above to generate it."></textarea>
+          </div>
+          <div class="j-code-output" id="codeOutput" style="display:none">
+            <div class="j-output-header">
+              <span>JARVIS Analysis</span>
+              <button onclick="document.getElementById('codeOutput').style.display='none'">
+                <i class="ti ti-x"></i>
+              </button>
+            </div>
+            <div class="j-output-body" id="codeOutputBody"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MEMORY PANEL -->
+      <section class="j-panel" id="panel-memory">
+        <div class="j-panel-header">
+          <h1>Memory & Profile</h1>
+        </div>
+        <div class="j-memory-body">
+          <div class="j-memory-grid" id="memoryGrid"></div>
+          <div class="j-rapport-section">
+            <div class="j-rapport-row">
+              <span class="j-rapport-label">Rapport calibration</span>
+              <div class="j-rapport-track">
+                <div class="j-rapport-fill" id="rapportFill"></div>
+              </div>
+              <span class="j-rapport-pct" id="rapportPct">0%</span>
+            </div>
+          </div>
+          <button class="j-summarize-btn" onclick="App.analyzeProfile()">
+            <i class="ti ti-brain"></i> Ask JARVIS to analyze my profile
+          </button>
+          <div id="profileAnalysis" class="j-task-summary"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="j-modal-overlay" id="settingsOverlay" onclick="App.closeSettings(event)">
+    <div class="j-modal">
+      <div class="j-modal-header">
+        <h2>Configuration</h2>
+        <button onclick="App.closeSettings()" aria-label="Close"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="j-modal-body">
+        <label class="j-field-label">Anthropic API Key
+          <span class="j-field-hint">Get yours at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></span>
+        </label>
+        <div class="j-key-row">
+          <input type="password" id="apiKeyInput" placeholder="sk-ant-…" autocomplete="off" />
+          <button class="j-toggle-vis" onclick="App.toggleKeyVisibility()" aria-label="Toggle visibility">
+            <i class="ti ti-eye" id="eyeIcon"></i>
+          </button>
+        </div>
+
+        <label class="j-field-label" style="margin-top:20px">User identity
+          <span class="j-field-hint">How JARVIS should address you</span>
+        </label>
+        <input type="text" id="userNameInput" placeholder="e.g. Tony Stark" />
+
+        <label class="j-field-label" style="margin-top:20px">Personality tone
+          <span class="j-field-hint">Shapes JARVIS's communication style</span>
+        </label>
+        <select id="toneSelect">
+          <option value="formal">Formal & precise</option>
+          <option value="witty" selected>Witty & efficient</option>
+          <option value="concise">Concise & direct</option>
+          <option value="warm">Warm & supportive</option>
+        </select>
+
+        <label class="j-field-label" style="margin-top:20px">System context
+          <span class="j-field-hint">Background information JARVIS should know</span>
+        </label>
+        <textarea id="systemContext" rows="3"
+          placeholder="e.g. I'm a software engineer working on robotics projects. I prefer short answers unless I ask for detail."></textarea>
+      </div>
+      <div class="j-modal-footer">
+        <button class="j-btn-secondary" onclick="App.closeSettings()">Cancel</button>
+        <button class="j-btn-primary" onclick="App.saveSettings()">Save configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/memory.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

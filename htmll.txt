@@ -1,329 +1,1250 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>J.A.R.V.I.S — Intelligent Assistant</title>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>J.A.R.V.I.S — Just A Rather Very Intelligent System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --arc: #00d4ff;
+    --arc-dim: rgba(0,212,255,0.15);
+    --arc-mid: rgba(0,212,255,0.4);
+    --arc-glow: rgba(0,212,255,0.7);
+    --iron: #c0392b;
+    --iron-glow: rgba(192,57,43,0.7);
+    --gold: #f39c12;
+    --dark: #000a0f;
+    --panel: rgba(0,20,35,0.85);
+    --panel-border: rgba(0,212,255,0.25);
+    --text: #e0f7ff;
+    --text-dim: rgba(224,247,255,0.5);
+    --success: #00ff88;
+    --warning: #ffd700;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── BACKGROUND GRID ── */
+  #bg {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+  @keyframes gridPulse { 0%,100%{opacity:.6} 50%{opacity:1} }
+
+  /* ── SCANLINE OVERLAY ── */
+  #scan {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+  }
+
+  /* ── MAIN LAYOUT ── */
+  #app {
+    position: relative; z-index: 2;
+    width: 100vw; height: 100vh;
+    display: grid;
+    grid-template-columns: 260px 1fr 260px;
+    grid-template-rows: 70px 1fr 200px;
+    gap: 8px; padding: 8px;
+  }
+
+  /* ── PANEL BASE ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(0,212,255,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .panel-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: var(--arc-glow);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .panel-label::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--arc-mid), transparent);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--arc); animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── HEADER ── */
+  #header {
+    grid-column: 1/-1; grid-row: 1;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 0 20px;
+    position: relative; overflow: hidden;
+  }
+  #header::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 1px; background: linear-gradient(90deg, transparent, var(--arc), transparent);
+    animation: scanLine 3s linear infinite;
+  }
+  @keyframes scanLine { from{transform:translateX(-100%)} to{transform:translateX(100%)} }
+
+  #logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px; font-weight: 900;
+    letter-spacing: 8px;
+    color: var(--arc);
+    text-shadow: 0 0 20px var(--arc-glow), 0 0 40px rgba(0,212,255,0.3);
+  }
+  #subtitle {
+    font-size: 10px; letter-spacing: 2px;
+    color: var(--text-dim); margin-top: 2px;
+  }
+  #clock {
+    font-family: 'Orbitron', monospace; font-size: 18px;
+    color: var(--arc); text-align: right;
+  }
+  #date { font-size: 9px; color: var(--text-dim); letter-spacing: 2px; margin-top: 2px; }
+
+  /* ── STATUS METRICS ── */
+  .metric {
+    display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;
+  }
+  .metric-name { font-size: 9px; letter-spacing: 2px; color: var(--text-dim); }
+  .metric-bar {
+    height: 4px; background: rgba(0,212,255,0.1);
+    border-radius: 2px; overflow: hidden; position: relative;
+  }
+  .metric-fill {
+    height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, var(--arc), var(--arc-glow));
+    transition: width 1s ease;
+    box-shadow: 0 0 8px var(--arc);
+  }
+  .metric-val { font-size: 11px; color: var(--arc); text-align: right; }
+
+  /* ── ARC REACTOR ── */
+  #reactor-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 8px; padding: 8px 0;
+  }
+  #arc-reactor {
+    width: 80px; height: 80px;
+    position: relative;
+  }
+  .arc-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid transparent; animation: rotateCW 4s linear infinite;
+  }
+  .arc-ring:nth-child(1) { border-top-color: var(--arc); border-right-color: var(--arc); animation-duration: 3s; }
+  .arc-ring:nth-child(2) { inset: 8px; border-bottom-color: var(--arc-mid); border-left-color: var(--arc-mid); animation: rotateCCW 5s linear infinite; }
+  .arc-ring:nth-child(3) { inset: 16px; border-top-color: var(--arc-glow); animation-duration: 2s; }
+  @keyframes rotateCW { to { transform: rotate(360deg); } }
+  @keyframes rotateCCW { to { transform: rotate(-360deg); } }
+  .arc-core {
+    position: absolute; inset: 24px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.9) 0%, rgba(0,150,200,0.6) 40%, rgba(0,80,120,0.3) 100%);
+    box-shadow: 0 0 20px var(--arc-glow), 0 0 40px rgba(0,212,255,0.4), inset 0 0 15px rgba(255,255,255,0.2);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{box-shadow: 0 0 20px var(--arc-glow), 0 0 40px rgba(0,212,255,0.4)} 50%{box-shadow: 0 0 30px var(--arc-glow), 0 0 60px rgba(0,212,255,0.6), 0 0 80px rgba(0,212,255,0.2)} }
+  #reactor-status { font-size: 9px; letter-spacing: 2px; color: var(--arc); }
+  #power-pct { font-family: 'Orbitron', monospace; font-size: 14px; color: var(--arc); }
+
+  /* ── VISION / CAMERA ── */
+  #vision-panel { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; }
+  #camera-box {
+    flex: 1; position: relative; border: 1px solid var(--panel-border);
+    border-radius: 4px; overflow: hidden; background: #000;
+    min-height: 0;
+  }
+  #video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
+  #gesture-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1);
+  }
+  #gesture-status {
+    position: absolute; bottom: 6px; left: 0; right: 0;
+    text-align: center; font-size: 9px; letter-spacing: 1px;
+    color: var(--arc-glow); background: rgba(0,10,20,0.7);
+    padding: 4px;
+  }
+  .corner {
+    position: absolute; width: 14px; height: 14px;
+    border-color: var(--arc); border-style: solid;
+    opacity: .8;
+  }
+  .tl { top:4px; left:4px; border-width: 2px 0 0 2px; }
+  .tr { top:4px; right:4px; border-width: 2px 2px 0 0; }
+  .bl { bottom:4px; left:4px; border-width: 0 0 2px 2px; }
+  .br { bottom:4px; right:4px; border-width: 0 2px 2px 0; }
+
+  /* ── CHAT / CENTER ── */
+  #center { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 8px; }
+  #chat-display {
+    flex: 1; overflow-y: auto; padding: 8px;
+    display: flex; flex-direction: column; gap: 10px;
+    min-height: 0;
+  }
+  #chat-display::-webkit-scrollbar { width: 4px; }
+  #chat-display::-webkit-scrollbar-track { background: transparent; }
+  #chat-display::-webkit-scrollbar-thumb { background: var(--arc-mid); border-radius: 2px; }
+
+  .msg {
+    padding: 10px 14px; border-radius: 4px; max-width: 88%;
+    font-size: 12px; line-height: 1.6; position: relative;
+    animation: msgIn .3s ease;
+  }
+  @keyframes msgIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+  .msg-user {
+    background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.25);
+    align-self: flex-end; border-bottom-right-radius: 0;
+  }
+  .msg-jarvis {
+    background: rgba(243,156,18,0.06); border: 1px solid rgba(243,156,18,0.2);
+    align-self: flex-start; border-bottom-left-radius: 0;
+  }
+  .msg-system {
+    align-self: center; background: rgba(0,255,136,0.06);
+    border: 1px solid rgba(0,255,136,0.2); font-size: 10px;
+    letter-spacing: 1px; color: var(--success); max-width: 100%;
+  }
+  .msg-label {
+    font-size: 8px; letter-spacing: 2px; margin-bottom: 4px;
+    font-family: 'Orbitron', monospace;
+  }
+  .msg-user .msg-label { color: var(--arc); text-align: right; }
+  .msg-jarvis .msg-label { color: var(--gold); }
+  .msg-text { color: var(--text); }
+
+  /* typing indicator */
+  .typing { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: typ 1s infinite; }
+  .typing span:nth-child(2) { animation-delay: .15s; }
+  .typing span:nth-child(3) { animation-delay: .30s; }
+  @keyframes typ { 0%,80%,100%{transform:scale(.6);opacity:.4} 40%{transform:scale(1);opacity:1} }
+
+  /* ── VOICE INPUT BAR ── */
+  #voice-bar {
+    display: flex; gap: 8px; align-items: center;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 8px 12px;
+  }
+  #voice-vis {
+    flex: 1; height: 36px; position: relative; overflow: hidden;
+  }
+  #voice-canvas { width: 100%; height: 100%; }
+  #voice-text {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    font-size: 11px; color: var(--text-dim); padding: 0 8px;
+    letter-spacing: 1px;
+  }
+
+  .hud-btn {
+    background: transparent; border: 1px solid var(--panel-border);
+    color: var(--arc); font-family: 'Share Tech Mono', monospace;
+    font-size: 9px; letter-spacing: 2px; padding: 6px 10px;
+    cursor: pointer; border-radius: 3px; transition: all .2s;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .hud-btn:hover { background: var(--arc-dim); border-color: var(--arc); box-shadow: 0 0 10px var(--arc-dim); }
+  .hud-btn.active { background: var(--arc-dim); border-color: var(--arc); color: #fff; box-shadow: 0 0 12px var(--arc-glow); }
+  .hud-btn.red { border-color: rgba(192,57,43,0.4); color: var(--iron); }
+  .hud-btn.red:hover { background: rgba(192,57,43,0.1); border-color: var(--iron); box-shadow: 0 0 10px var(--iron-glow); }
+
+  /* ── TEXT INPUT ── */
+  #text-row {
+    display: flex; gap: 6px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 6px 8px; align-items: center;
+  }
+  #text-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-family: 'Share Tech Mono', monospace;
+    font-size: 12px; letter-spacing: 1px;
+  }
+  #text-input::placeholder { color: var(--text-dim); }
+
+  /* ── RIGHT PANEL ── */
+  #right-panel { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; gap: 8px; }
+
+  /* ── BOTTOM BAR ── */
+  #bottom { grid-column: 1/-1; grid-row: 3; display: grid; grid-template-columns: 260px 1fr 260px; gap: 8px; }
+
+  /* ── WAVEFORM ── */
+  #waveform-panel { }
+  #waveform-canvas { width: 100%; height: 80px; display: block; }
+
+  /* ── LOG ── */
+  #log {
+    font-size: 9px; letter-spacing: 1px; line-height: 1.8;
+    color: var(--text-dim); overflow-y: auto; max-height: 140px;
+  }
+  #log::-webkit-scrollbar { width: 2px; }
+  #log::-webkit-scrollbar-thumb { background: var(--arc-mid); }
+  .log-entry { border-bottom: 1px solid rgba(0,212,255,0.05); padding: 1px 0; }
+  .log-time { color: var(--arc-mid); margin-right: 8px; }
+  .log-ok { color: var(--success); }
+  .log-warn { color: var(--warning); }
+  .log-err { color: #ff4444; }
+
+  /* ── COMMANDS ── */
+  #commands { }
+  .cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .cmd-chip {
+    background: rgba(0,212,255,0.05); border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 3px; padding: 5px 8px; font-size: 9px; letter-spacing: 1px;
+    cursor: pointer; transition: all .2s; color: var(--text-dim);
+  }
+  .cmd-chip:hover { background: var(--arc-dim); color: var(--arc); border-color: var(--arc); }
+
+  /* ── SETTINGS MODAL ── */
+  #modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,5,10,0.92); align-items: center; justify-content: center;
+  }
+  #modal-bg.show { display: flex; }
+  #modal {
+    background: #000d18; border: 1px solid var(--arc-mid);
+    border-radius: 6px; padding: 28px; width: 480px; max-width: 95vw;
+    box-shadow: 0 0 60px rgba(0,212,255,0.15);
+  }
+  #modal h2 {
+    font-family: 'Orbitron', monospace; font-size: 14px; font-weight: 700;
+    letter-spacing: 4px; color: var(--arc); margin-bottom: 20px;
+    text-align: center;
+  }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 9px; letter-spacing: 2px; color: var(--text-dim); margin-bottom: 6px; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: rgba(0,212,255,0.05); border: 1px solid var(--panel-border);
+    color: var(--text); font-family: 'Share Tech Mono', monospace; font-size: 12px;
+    padding: 8px 12px; border-radius: 3px; outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--arc); }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field select option { background: #000d18; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .btn-primary {
+    background: var(--arc-dim); border: 1px solid var(--arc); color: #fff;
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px;
+    padding: 8px 18px; border-radius: 3px; cursor: pointer;
+  }
+  .btn-sec {
+    background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px;
+    padding: 8px 18px; border-radius: 3px; cursor: pointer;
+  }
+
+  /* ── HUD CORNER DECORATIONS ── */
+  #hud-tl, #hud-tr, #hud-bl, #hud-br {
+    position: fixed; width: 60px; height: 60px; z-index: 3; pointer-events: none;
+  }
+  #hud-tl { top: 0; left: 0; border-top: 2px solid var(--arc-mid); border-left: 2px solid var(--arc-mid); }
+  #hud-tr { top: 0; right: 0; border-top: 2px solid var(--arc-mid); border-right: 2px solid var(--arc-mid); }
+  #hud-bl { bottom: 0; left: 0; border-bottom: 2px solid var(--arc-mid); border-left: 2px solid var(--arc-mid); }
+  #hud-br { bottom: 0; right: 0; border-bottom: 2px solid var(--arc-mid); border-right: 2px solid var(--arc-mid); }
+
+  /* Radar */
+  #radar-canvas { width: 100%; height: 120px; display: block; }
+
+  /* Gesture detected flash */
+  #gesture-flash {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    font-family: 'Orbitron', monospace; font-size: 24px; letter-spacing: 4px;
+    color: var(--arc); text-shadow: 0 0 20px var(--arc-glow);
+    pointer-events: none; z-index: 50; opacity: 0; transition: opacity .2s;
+  }
+  #gesture-flash.show { opacity: 1; }
+</style>
 </head>
 <body>
-  <div class="j-app">
 
-    <!-- Sidebar -->
-    <aside class="j-sidebar">
-      <div class="j-brand">
-        <div class="j-orb">
-          <div class="j-orb-ring"></div>
-          <div class="j-orb-core"></div>
-        </div>
-        <div class="j-brand-text">
-          <span class="j-brand-name">J.A.R.V.I.S</span>
-          <span class="j-brand-sub">Intelligence System</span>
-        </div>
-      </div>
+<div id="bg"></div>
+<div id="scan"></div>
 
-      <nav class="j-nav">
-        <button class="j-nav-item active" data-panel="chat" onclick="App.switchPanel('chat', this)">
-          <i class="ti ti-message-circle"></i>
-          <span>Chat</span>
-        </button>
-        <button class="j-nav-item" data-panel="research" onclick="App.switchPanel('research', this)">
-          <i class="ti ti-world-search"></i>
-          <span>Research</span>
-        </button>
-        <button class="j-nav-item" data-panel="tasks" onclick="App.switchPanel('tasks', this)">
-          <i class="ti ti-checkbox"></i>
-          <span>Tasks</span>
-        </button>
-        <button class="j-nav-item" data-panel="vision" onclick="App.switchPanel('vision', this)">
-          <i class="ti ti-eye"></i>
-          <span>Vision</span>
-        </button>
-        <button class="j-nav-item" data-panel="code" onclick="App.switchPanel('code', this)">
-          <i class="ti ti-terminal-2"></i>
-          <span>Code</span>
-        </button>
-        <button class="j-nav-item" data-panel="memory" onclick="App.switchPanel('memory', this)">
-          <i class="ti ti-brain"></i>
-          <span>Memory</span>
-        </button>
-      </nav>
+<!-- HUD Corner Frames -->
+<div id="hud-tl"></div>
+<div id="hud-tr"></div>
+<div id="hud-bl"></div>
+<div id="hud-br"></div>
 
-      <div class="j-sidebar-footer">
-        <div class="j-status-row">
-          <div class="j-status-dot" id="statusDot"></div>
-          <span class="j-status-label" id="statusLabel">Online</span>
-        </div>
-        <button class="j-settings-btn" onclick="App.openSettings()">
-          <i class="ti ti-settings"></i>
-        </button>
-      </div>
-    </aside>
+<!-- Gesture Flash -->
+<div id="gesture-flash"></div>
 
-    <!-- Main content -->
-    <main class="j-main">
+<!-- Settings Modal -->
+<div id="modal-bg">
+  <div id="modal">
+    <h2>⚙ SYSTEM CONFIGURATION</h2>
+    <div class="field">
+      <label>Anthropic API Key</label>
+      <input type="password" id="api-key-input" placeholder="sk-ant-..."/>
+    </div>
+    <div class="field">
+      <label>JARVIS Persona</label>
+      <textarea id="persona-input">You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), Tony Stark's AI assistant. You are highly intelligent, slightly witty, and unfailingly helpful. You speak with calm confidence and occasional dry humor. You address the user as "Sir" or "Ma'am". You provide concise but complete answers. You can also analyze images and assist with technical problems. When opening apps or performing system actions, acknowledge the command and describe what you're doing.</textarea>
+    </div>
+    <div class="field">
+      <label>Voice (TTS)</label>
+      <select id="voice-select"></select>
+    </div>
+    <div class="field">
+      <label>Voice Speed</label>
+      <input type="range" id="voice-speed" min="0.5" max="2" step="0.1" value="1.05"/>
+    </div>
+    <div class="field">
+      <label>Voice Pitch</label>
+      <input type="range" id="voice-pitch" min="0.5" max="1.5" step="0.05" value="0.9"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sec" onclick="closeModal()">CANCEL</button>
+      <button class="btn-primary" onclick="saveSettings()">SAVE &amp; ACTIVATE</button>
+    </div>
+  </div>
+</div>
 
-      <!-- API Key Banner (shown if no key set) -->
-      <div class="j-api-banner" id="apiBanner">
-        <i class="ti ti-key"></i>
-        <span>Set your Anthropic API key to enable live AI responses.</span>
-        <button onclick="App.openSettings()">Configure now</button>
-        <button class="j-banner-close" onclick="document.getElementById('apiBanner').style.display='none'">
-          <i class="ti ti-x"></i>
-        </button>
-      </div>
+<!-- Main App -->
+<div id="app">
 
-      <!-- CHAT PANEL -->
-      <section class="j-panel active" id="panel-chat">
-        <div class="j-panel-header">
-          <h1>Conversational Intelligence</h1>
-          <span class="j-model-badge" id="modelBadge">claude-sonnet-4-6</span>
-        </div>
-        <div class="j-chat-log" id="chatLog">
-          <div class="j-msg jarvis">
-            <div class="j-avatar jarvis-av"><i class="ti ti-bolt"></i></div>
-            <div class="j-bubble">
-              Good evening. All systems are operational. How may I assist you today, sir?
-            </div>
-          </div>
-        </div>
-        <div class="j-quick-chips" id="quickChips">
-          <button class="j-chip" onclick="App.sendChat('Give me a briefing on today\'s priorities')">Today's briefing</button>
-          <button class="j-chip" onclick="App.sendChat('What can you help me with?')">Capabilities</button>
-          <button class="j-chip" onclick="App.sendChat('Run a system diagnostic check')">Diagnostics</button>
-          <button class="j-chip" onclick="App.sendChat('Summarize my recent tasks')">Task summary</button>
-        </div>
-        <div class="j-input-bar">
-          <textarea id="chatInput" class="j-textarea" placeholder="Speak your command…" rows="1"
-            onkeydown="App.handleChatKey(event)"
-            oninput="App.autoResize(this)"></textarea>
-          <button class="j-send-btn" id="sendBtn" onclick="App.sendChat()" aria-label="Send">
-            <i class="ti ti-send"></i>
-          </button>
-        </div>
-      </section>
-
-      <!-- RESEARCH PANEL -->
-      <section class="j-panel" id="panel-research">
-        <div class="j-panel-header">
-          <h1>Research & Retrieval</h1>
-        </div>
-        <div class="j-research-body">
-          <div class="j-search-bar">
-            <i class="ti ti-search j-search-icon"></i>
-            <input type="text" id="researchInput" placeholder="Ask anything — I'll find and synthesize the answer…"
-              onkeydown="if(event.key==='Enter') App.doResearch()" />
-            <button class="j-research-btn" onclick="App.doResearch()">Search</button>
-          </div>
-          <div id="researchResult" class="j-research-result"></div>
-          <div class="j-research-suggestions">
-            <p class="j-section-eyebrow">Suggested queries</p>
-            <div class="j-suggest-grid">
-              <button class="j-suggest-card" onclick="App.fillResearch('Explain quantum computing in simple terms')">
-                <i class="ti ti-atom"></i>
-                <span>Quantum computing explained</span>
-              </button>
-              <button class="j-suggest-card" onclick="App.fillResearch('Latest breakthroughs in AI research 2025')">
-                <i class="ti ti-sparkles"></i>
-                <span>Latest AI breakthroughs</span>
-              </button>
-              <button class="j-suggest-card" onclick="App.fillResearch('How does arc reactor technology work conceptually?')">
-                <i class="ti ti-bolt"></i>
-                <span>Arc reactor concepts</span>
-              </button>
-              <button class="j-suggest-card" onclick="App.fillResearch('Best productivity frameworks for engineers')">
-                <i class="ti ti-layout-grid"></i>
-                <span>Productivity frameworks</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TASKS PANEL -->
-      <section class="j-panel" id="panel-tasks">
-        <div class="j-panel-header">
-          <h1>Task Management</h1>
-          <span class="j-task-count" id="taskCount">0 remaining</span>
-        </div>
-        <div class="j-tasks-body">
-          <div class="j-add-task-bar">
-            <input type="text" id="newTaskInput" placeholder="Add a new directive…"
-              onkeydown="if(event.key==='Enter') App.addTask()" />
-            <select id="taskPriority">
-              <option value="high">High</option>
-              <option value="med" selected>Medium</option>
-              <option value="low">Low</option>
-            </select>
-            <button class="j-add-btn" onclick="App.addTask()">
-              <i class="ti ti-plus"></i> Add
-            </button>
-          </div>
-          <div class="j-task-list" id="taskList"></div>
-          <button class="j-summarize-btn" onclick="App.summarizeTasks()">
-            <i class="ti ti-brain"></i> Ask JARVIS to summarize tasks
-          </button>
-          <div id="taskSummary" class="j-task-summary"></div>
-        </div>
-      </section>
-
-      <!-- VISION PANEL -->
-      <section class="j-panel" id="panel-vision">
-        <div class="j-panel-header">
-          <h1>Multimodal Vision</h1>
-        </div>
-        <div class="j-vision-body">
-          <div class="j-vision-modes">
-            <button class="j-mode-btn active" data-mode="describe" onclick="App.setVisionMode('describe', this)">
-              <i class="ti ti-eye"></i> Describe
-            </button>
-            <button class="j-mode-btn" data-mode="analyze" onclick="App.setVisionMode('analyze', this)">
-              <i class="ti ti-scan"></i> Analyze
-            </button>
-            <button class="j-mode-btn" data-mode="extract" onclick="App.setVisionMode('extract', this)">
-              <i class="ti ti-file-text"></i> Extract text
-            </button>
-            <button class="j-mode-btn" data-mode="threat" onclick="App.setVisionMode('threat', this)">
-              <i class="ti ti-shield-search"></i> Threat assess
-            </button>
-          </div>
-          <div class="j-upload-zone" id="visionDropZone">
-            <input type="file" accept="image/*" id="imageUpload" onchange="App.handleImage(this)" />
-            <i class="ti ti-photo-up j-upload-icon"></i>
-            <p>Drop an image or click to upload</p>
-            <span>JPG, PNG, WebP, GIF supported</span>
-          </div>
-          <div class="j-vision-preview" id="visionPreview" style="display:none">
-            <img id="previewImg" src="" alt="Uploaded image for analysis" />
-            <div class="j-vision-result" id="visionResult"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- CODE PANEL -->
-      <section class="j-panel" id="panel-code">
-        <div class="j-panel-header">
-          <h1>Code Intelligence</h1>
-          <select class="j-lang-select" id="langSelect">
-            <option>Python</option>
-            <option>JavaScript</option>
-            <option>TypeScript</option>
-            <option>Bash</option>
-            <option>SQL</option>
-            <option>Rust</option>
-            <option>Go</option>
-          </select>
-        </div>
-        <div class="j-code-body">
-          <div class="j-code-prompt-bar">
-            <input type="text" id="codePromptInput" placeholder="Describe what you need — e.g. 'a recursive Fibonacci function'…"
-              onkeydown="if(event.key==='Enter') App.generateCode()" />
-            <button class="j-gen-btn" onclick="App.generateCode()">
-              <i class="ti ti-sparkles"></i> Generate
-            </button>
-          </div>
-          <div class="j-editor-wrapper">
-            <div class="j-editor-header">
-              <span class="j-editor-label" id="editorLabel">editor.py</span>
-              <div class="j-editor-actions">
-                <button onclick="App.explainCode()"><i class="ti ti-info-circle"></i> Explain</button>
-                <button onclick="App.debugCode()"><i class="ti ti-bug"></i> Debug</button>
-                <button onclick="App.copyCode()"><i class="ti ti-copy"></i> Copy</button>
-              </div>
-            </div>
-            <textarea id="codeEditor" class="j-code-editor" spellcheck="false"
-              placeholder="# Paste your code here, or use the prompt bar above to generate it."></textarea>
-          </div>
-          <div class="j-code-output" id="codeOutput" style="display:none">
-            <div class="j-output-header">
-              <span>JARVIS Analysis</span>
-              <button onclick="document.getElementById('codeOutput').style.display='none'">
-                <i class="ti ti-x"></i>
-              </button>
-            </div>
-            <div class="j-output-body" id="codeOutputBody"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- MEMORY PANEL -->
-      <section class="j-panel" id="panel-memory">
-        <div class="j-panel-header">
-          <h1>Memory & Profile</h1>
-        </div>
-        <div class="j-memory-body">
-          <div class="j-memory-grid" id="memoryGrid"></div>
-          <div class="j-rapport-section">
-            <div class="j-rapport-row">
-              <span class="j-rapport-label">Rapport calibration</span>
-              <div class="j-rapport-track">
-                <div class="j-rapport-fill" id="rapportFill"></div>
-              </div>
-              <span class="j-rapport-pct" id="rapportPct">0%</span>
-            </div>
-          </div>
-          <button class="j-summarize-btn" onclick="App.analyzeProfile()">
-            <i class="ti ti-brain"></i> Ask JARVIS to analyze my profile
-          </button>
-          <div id="profileAnalysis" class="j-task-summary"></div>
-        </div>
-      </section>
-
-    </main>
+  <!-- Header -->
+  <div id="header">
+    <div>
+      <div id="logo">J.A.R.V.I.S</div>
+      <div id="subtitle">JUST A RATHER VERY INTELLIGENT SYSTEM · v4.2.0</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="hud-btn" id="btn-listen" onclick="toggleListening()">🎤 VOICE</button>
+      <button class="hud-btn" id="btn-camera" onclick="toggleCamera()">📷 VISION</button>
+      <button class="hud-btn" onclick="openModal()">⚙ CONFIG</button>
+      <button class="hud-btn red" onclick="clearChat()">⚠ CLEAR</button>
+    </div>
+    <div style="text-align:right">
+      <div id="clock">00:00:00</div>
+      <div id="date">INITIALIZING...</div>
+    </div>
   </div>
 
-  <!-- Settings Modal -->
-  <div class="j-modal-overlay" id="settingsOverlay" onclick="App.closeSettings(event)">
-    <div class="j-modal">
-      <div class="j-modal-header">
-        <h2>Configuration</h2>
-        <button onclick="App.closeSettings()" aria-label="Close"><i class="ti ti-x"></i></button>
+  <!-- Left Panel: Vision + Reactor -->
+  <div id="vision-panel" class="panel">
+    <div class="panel-label"><span class="dot"></span>VISION SYSTEM</div>
+    <div id="camera-box">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="gesture-canvas"></canvas>
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+      <div id="gesture-status">VISION OFFLINE</div>
+    </div>
+    <div id="reactor-wrap" style="margin-top:10px;">
+      <div class="panel-label" style="width:100%"><span class="dot"></span>ARC REACTOR</div>
+      <div id="arc-reactor">
+        <div class="arc-ring"></div>
+        <div class="arc-ring"></div>
+        <div class="arc-ring"></div>
+        <div class="arc-core"></div>
       </div>
-      <div class="j-modal-body">
-        <label class="j-field-label">Anthropic API Key
-          <span class="j-field-hint">Get yours at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></span>
-        </label>
-        <div class="j-key-row">
-          <input type="password" id="apiKeyInput" placeholder="sk-ant-…" autocomplete="off" />
-          <button class="j-toggle-vis" onclick="App.toggleKeyVisibility()" aria-label="Toggle visibility">
-            <i class="ti ti-eye" id="eyeIcon"></i>
-          </button>
+      <div id="power-pct">100%</div>
+      <div id="reactor-status">NOMINAL</div>
+    </div>
+  </div>
+
+  <!-- Center: Chat -->
+  <div id="center" class="panel">
+    <div class="panel-label"><span class="dot"></span>NEURAL INTERFACE · CONVERSATION LOG</div>
+    <div id="chat-display">
+      <div class="msg msg-system">
+        <div class="msg-text">[ J.A.R.V.I.S. ONLINE — ALL SYSTEMS NOMINAL — AWAITING YOUR COMMAND ]</div>
+      </div>
+    </div>
+    <div id="voice-bar">
+      <div id="voice-vis">
+        <canvas id="voice-canvas"></canvas>
+        <div id="voice-text">CLICK 🎤 OR SPEAK WAKE WORD "JARVIS"</div>
+      </div>
+    </div>
+    <div id="text-row">
+      <input type="text" id="text-input" placeholder="Type your command or question..." autocomplete="off"/>
+      <button class="hud-btn" onclick="sendText()">SEND</button>
+    </div>
+  </div>
+
+  <!-- Right Panel: Stats + Commands -->
+  <div id="right-panel">
+    <div class="panel" style="flex:0 0 auto;">
+      <div class="panel-label"><span class="dot"></span>SYSTEM STATUS</div>
+      <div class="metric">
+        <div style="display:flex;justify-content:space-between;">
+          <div class="metric-name">NEURAL CORE</div>
+          <div class="metric-val" id="m-neural">98%</div>
         </div>
-
-        <label class="j-field-label" style="margin-top:20px">User identity
-          <span class="j-field-hint">How JARVIS should address you</span>
-        </label>
-        <input type="text" id="userNameInput" placeholder="e.g. Tony Stark" />
-
-        <label class="j-field-label" style="margin-top:20px">Personality tone
-          <span class="j-field-hint">Shapes JARVIS's communication style</span>
-        </label>
-        <select id="toneSelect">
-          <option value="formal">Formal & precise</option>
-          <option value="witty" selected>Witty & efficient</option>
-          <option value="concise">Concise & direct</option>
-          <option value="warm">Warm & supportive</option>
-        </select>
-
-        <label class="j-field-label" style="margin-top:20px">System context
-          <span class="j-field-hint">Background information JARVIS should know</span>
-        </label>
-        <textarea id="systemContext" rows="3"
-          placeholder="e.g. I'm a software engineer working on robotics projects. I prefer short answers unless I ask for detail."></textarea>
+        <div class="metric-bar"><div class="metric-fill" id="mf-neural" style="width:98%"></div></div>
       </div>
-      <div class="j-modal-footer">
-        <button class="j-btn-secondary" onclick="App.closeSettings()">Cancel</button>
-        <button class="j-btn-primary" onclick="App.saveSettings()">Save configuration</button>
+      <div class="metric">
+        <div style="display:flex;justify-content:space-between;">
+          <div class="metric-name">VOICE RECOG</div>
+          <div class="metric-val" id="m-voice">--</div>
+        </div>
+        <div class="metric-bar"><div class="metric-fill" id="mf-voice" style="width:0%;background:linear-gradient(90deg,#f39c12,#ffd700)"></div></div>
+      </div>
+      <div class="metric">
+        <div style="display:flex;justify-content:space-between;">
+          <div class="metric-name">VISION AI</div>
+          <div class="metric-val" id="m-vision">--</div>
+        </div>
+        <div class="metric-bar"><div class="metric-fill" id="mf-vision" style="width:0%;background:linear-gradient(90deg,#00ff88,#00d4ff)"></div></div>
+      </div>
+      <div class="metric">
+        <div style="display:flex;justify-content:space-between;">
+          <div class="metric-name">API LINK</div>
+          <div class="metric-val" id="m-api">--</div>
+        </div>
+        <div class="metric-bar"><div class="metric-fill" id="mf-api" style="width:0%;background:linear-gradient(90deg,#c0392b,#e74c3c)"></div></div>
+      </div>
+    </div>
+
+    <div class="panel" style="flex:1;overflow:auto;">
+      <div class="panel-label"><span class="dot"></span>QUICK COMMANDS</div>
+      <div class="cmd-grid">
+        <div class="cmd-chip" onclick="quickCmd('What time is it?')">⏱ TIME</div>
+        <div class="cmd-chip" onclick="quickCmd('What is the weather like today?')">🌤 WEATHER</div>
+        <div class="cmd-chip" onclick="quickCmd('Open a web browser')">🌐 BROWSER</div>
+        <div class="cmd-chip" onclick="quickCmd('Open the file manager')">📁 FILES</div>
+        <div class="cmd-chip" onclick="quickCmd('Open a text editor or notepad')">📝 NOTES</div>
+        <div class="cmd-chip" onclick="quickCmd('Open the calculator')">🧮 CALC</div>
+        <div class="cmd-chip" onclick="quickCmd('Tell me a fun fact about Iron Man')">⚡ FUN FACT</div>
+        <div class="cmd-chip" onclick="quickCmd('Run a full system diagnostic')">🔧 DIAG</div>
+        <div class="cmd-chip" onclick="quickCmd('What can you see from the camera?')">👁 ANALYZE</div>
+        <div class="cmd-chip" onclick="quickCmd('Explain quantum computing simply')">🔬 SCIENCE</div>
+        <div class="cmd-chip" onclick="quickCmd('Help me write a Python script')">💻 CODE</div>
+        <div class="cmd-chip" onclick="quickCmd('Set a reminder for 5 minutes')">⏰ REMIND</div>
       </div>
     </div>
   </div>
 
-  <script src="js/api.js"></script>
-  <script src="js/memory.js"></script>
-  <script src="js/tasks.js"></script>
-  <script src="js/app.js"></script>
+  <!-- Bottom Bar -->
+  <div id="bottom">
+    <div class="panel" id="waveform-panel">
+      <div class="panel-label"><span class="dot"></span>AUDIO WAVEFORM</div>
+      <canvas id="waveform-canvas"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-label"><span class="dot"></span>RADAR · HAND TRACKING</div>
+      <canvas id="radar-canvas"></canvas>
+    </div>
+    <div class="panel" id="commands">
+      <div class="panel-label"><span class="dot"></span>ACTIVITY LOG</div>
+      <div id="log"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MediaPipe Hands -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+<script>
+'use strict';
+
+/* ─────────────────────────────────────────
+   STATE
+───────────────────────────────────────── */
+const STATE = {
+  apiKey: localStorage.getItem('jarvis_key') || '',
+  persona: localStorage.getItem('jarvis_persona') || `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), Tony Stark's AI assistant. You are highly intelligent, slightly witty, and unfailingly helpful. You speak with calm confidence and occasional dry humor. You address the user as "Sir" or "Ma'am". You provide concise but complete answers. You can also analyze images and assist with technical problems. When opening apps or performing system actions, acknowledge the command and describe what you're doing.`,
+  voiceSpeed: parseFloat(localStorage.getItem('jarvis_speed') || '1.05'),
+  voicePitch: parseFloat(localStorage.getItem('jarvis_pitch') || '0.9'),
+  voiceIdx: parseInt(localStorage.getItem('jarvis_voice') || '0'),
+  listening: false,
+  cameraOn: false,
+  speaking: false,
+  history: [],
+  gestureLock: 0,
+  lastGesture: '',
+  hands: null,
+  camera: null,
+  recognition: null,
+  audioCtx: null,
+  analyser: null,
+  mediaStream: null,
+  wakeDetected: false,
+  reminders: []
+};
+
+/* ─────────────────────────────────────────
+   CLOCK
+───────────────────────────────────────── */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-US',{hour12:false});
+  document.getElementById('date').textContent =
+    now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).toUpperCase();
+}
+setInterval(updateClock, 1000); updateClock();
+
+/* ─────────────────────────────────────────
+   LOGGING
+───────────────────────────────────────── */
+function log(msg, type='') {
+  const el = document.getElementById('log');
+  const t = new Date().toLocaleTimeString('en-US',{hour12:false});
+  const cls = type === 'ok' ? 'log-ok' : type === 'warn' ? 'log-warn' : type === 'err' ? 'log-err' : '';
+  el.insertAdjacentHTML('afterbegin',
+    `<div class="log-entry"><span class="log-time">${t}</span><span class="${cls}">${msg}</span></div>`);
+  if(el.children.length > 50) el.lastElementChild.remove();
+}
+
+/* ─────────────────────────────────────────
+   METRICS ANIMATION
+───────────────────────────────────────── */
+function setMetric(id, pct, label) {
+  document.getElementById('mf-'+id).style.width = pct+'%';
+  document.getElementById('m-'+id).textContent = label;
+}
+setTimeout(() => setMetric('neural','98','98%'), 800);
+function animPowerFlicker() {
+  const pct = 94 + Math.random()*6;
+  document.getElementById('power-pct').textContent = pct.toFixed(1)+'%';
+  setTimeout(animPowerFlicker, 2000 + Math.random()*3000);
+}
+animPowerFlicker();
+
+/* ─────────────────────────────────────────
+   CHAT DISPLAY
+───────────────────────────────────────── */
+function addMsg(role, text) {
+  const chat = document.getElementById('chat-display');
+  const div = document.createElement('div');
+  div.className = 'msg msg-' + role;
+  if(role === 'system') {
+    div.innerHTML = `<div class="msg-text">${text}</div>`;
+  } else {
+    const label = role === 'user' ? '[ YOU ]' : '[ J.A.R.V.I.S. ]';
+    div.innerHTML = `<div class="msg-label">${label}</div><div class="msg-text">${escHtml(text)}</div>`;
+  }
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+let typingEl = null;
+function showTyping() {
+  const chat = document.getElementById('chat-display');
+  typingEl = document.createElement('div');
+  typingEl.className = 'msg msg-jarvis';
+  typingEl.innerHTML = '<div class="msg-label">[ J.A.R.V.I.S. ]</div><div class="typing"><span></span><span></span><span></span></div>';
+  chat.appendChild(typingEl);
+  chat.scrollTop = chat.scrollHeight;
+}
+function hideTyping() { if(typingEl) { typingEl.remove(); typingEl = null; } }
+
+/* ─────────────────────────────────────────
+   TEXT-TO-SPEECH
+───────────────────────────────────────── */
+let voices = [];
+function loadVoices() {
+  voices = window.speechSynthesis.getVoices();
+  const sel = document.getElementById('voice-select');
+  sel.innerHTML = '';
+  voices.forEach((v,i) => {
+    const op = document.createElement('option');
+    op.value = i; op.textContent = `${v.name} (${v.lang})`;
+    sel.appendChild(op);
+  });
+  const pref = voices.findIndex(v => v.name.toLowerCase().includes('daniel') || v.name.toLowerCase().includes('alex') || v.name.toLowerCase().includes('google uk') || v.name.toLowerCase().includes('male'));
+  sel.value = pref > -1 ? pref : STATE.voiceIdx;
+}
+window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+loadVoices();
+
+function speak(text) {
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  const v = window.speechSynthesis.getVoices();
+  const sel = document.getElementById('voice-select');
+  if(v[sel.value]) utter.voice = v[sel.value];
+  utter.rate = STATE.voiceSpeed;
+  utter.pitch = STATE.voicePitch;
+  utter.volume = 1;
+  utter.onstart = () => { STATE.speaking = true; log('TTS: speaking','ok'); };
+  utter.onend = () => { STATE.speaking = false; };
+  window.speechSynthesis.speak(utter);
+}
+
+/* ─────────────────────────────────────────
+   API CALL TO JARVIS (CLAUDE)
+───────────────────────────────────────── */
+async function askJarvis(userMsg, imageB64=null) {
+  if(!STATE.apiKey) {
+    const r = 'I need an API key to function at full capacity, Sir. Please configure one in the settings panel.';
+    addMsg('jarvis', r); speak(r); return;
+  }
+  log('Sending query to neural core...');
+  setMetric('api','60','SENDING');
+  showTyping();
+
+  const userContent = imageB64
+    ? [
+        { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:imageB64 } },
+        { type:'text', text: userMsg }
+      ]
+    : userMsg;
+
+  STATE.history.push({ role:'user', content: userContent });
+  if(STATE.history.length > 20) STATE.history.splice(0,2);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json', 'x-api-key': STATE.apiKey, 'anthropic-version':'2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 600,
+        system: STATE.persona,
+        messages: STATE.history
+      })
+    });
+    const data = await res.json();
+    hideTyping();
+    if(data.error) {
+      const e = 'API error: ' + data.error.message;
+      addMsg('system', '[ ERROR: ' + escHtml(data.error.message) + ' ]');
+      log(e,'err'); setMetric('api','0','ERROR'); return;
+    }
+    const reply = data.content.map(c=>c.text||'').join('');
+    STATE.history.push({ role:'assistant', content: reply });
+    addMsg('jarvis', reply);
+    speak(reply);
+    setMetric('api','100','LINKED');
+    log('Response received','ok');
+
+    // Handle system commands embedded in response
+    handleSystemCommands(reply, userMsg);
+  } catch(err) {
+    hideTyping();
+    const e = 'Network error: ' + err.message;
+    addMsg('system','[ CONNECTION FAILED: ' + escHtml(err.message) + ' ]');
+    log(e,'err'); setMetric('api','0','OFFLINE');
+  }
+}
+
+/* ─────────────────────────────────────────
+   SYSTEM COMMAND HANDLER
+───────────────────────────────────────── */
+const APP_MAP = {
+  browser:   ['browser','chrome','firefox','internet','web','google'],
+  notepad:   ['notepad','text editor','notes','write'],
+  calculator:['calculator','calc','math'],
+  files:     ['file manager','files','explorer','finder'],
+  terminal:  ['terminal','command prompt','cmd','shell'],
+  email:     ['email','mail','outlook','gmail'],
+  music:     ['music','spotify','play music'],
+  camera:    ['camera','photo','screenshot']
+};
+
+function handleSystemCommands(reply, userMsg) {
+  const low = (userMsg + ' ' + reply).toLowerCase();
+
+  // Check reminder requests
+  const reminderMatch = low.match(/(\d+)\s*(minute|second|hour)/);
+  if(reminderMatch && low.includes('remind')) {
+    const n = parseInt(reminderMatch[1]);
+    const unit = reminderMatch[2];
+    const ms = unit==='second'?n*1000: unit==='minute'?n*60000: n*3600000;
+    setTimeout(() => {
+      const msg = `Sir, this is your reminder as requested.`;
+      addMsg('system', '[ ⏰ REMINDER TRIGGERED ]');
+      addMsg('jarvis', msg); speak(msg);
+      log('Reminder triggered','ok');
+    }, ms);
+    log(`Reminder set for ${n} ${unit}(s)`,'ok');
+  }
+
+  // Attempt to open apps via deep links / intent hints
+  for(const [app, keywords] of Object.entries(APP_MAP)) {
+    if(keywords.some(k=>low.includes(k))) {
+      tryOpenApp(app);
+      break;
+    }
+  }
+}
+
+function tryOpenApp(app) {
+  const urls = {
+    browser:    'https://www.google.com',
+    files:      'file:///',
+    email:      'mailto:',
+    music:      'https://open.spotify.com',
+  };
+  if(urls[app]) {
+    setTimeout(()=>{ try{ window.open(urls[app],'_blank'); }catch(e){} }, 800);
+    log(`Attempting to open: ${app}`,'ok');
+  } else {
+    log(`Command registered: ${app} (native app)`,'warn');
+  }
+}
+
+/* ─────────────────────────────────────────
+   VOICE RECOGNITION
+───────────────────────────────────────── */
+function initSpeechRecognition() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRec) { log('Speech recognition not supported','warn'); return; }
+
+  STATE.recognition = new SpeechRec();
+  STATE.recognition.continuous = true;
+  STATE.recognition.interimResults = true;
+  STATE.recognition.lang = 'en-US';
+
+  STATE.recognition.onresult = (evt) => {
+    let interim = '', final = '';
+    for(let i=evt.resultIndex; i<evt.results.length; i++) {
+      const t = evt.results[i][0].transcript;
+      if(evt.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    const display = (final || interim).trim();
+    if(display) {
+      const voiceText = document.getElementById('voice-text');
+      voiceText.textContent = display;
+      voiceText.style.color = final ? 'var(--arc)' : 'var(--text-dim)';
+    }
+    if(final) {
+      const clean = final.trim().toLowerCase();
+      // Wake word check
+      if(clean.includes('jarvis') || STATE.wakeDetected) {
+        const query = clean.replace(/^.*jarvis[,.]?\s*/,'').trim() || final.trim();
+        if(query.length > 2) {
+          STATE.wakeDetected = false;
+          document.getElementById('voice-text').textContent = '🎙 ' + query;
+          addMsg('user', query);
+          askJarvis(query);
+          setMetric('voice','100','ACTIVE');
+        }
+      }
+    }
+  };
+
+  STATE.recognition.onerror = (e) => {
+    if(e.error !== 'no-speech') { log('Speech error: '+e.error,'warn'); }
+  };
+  STATE.recognition.onend = () => {
+    if(STATE.listening) STATE.recognition.start();
+  };
+}
+
+function toggleListening() {
+  const btn = document.getElementById('btn-listen');
+  if(!STATE.recognition) initSpeechRecognition();
+  if(!STATE.recognition) return;
+
+  if(STATE.listening) {
+    STATE.recognition.stop(); STATE.listening = false;
+    btn.classList.remove('active');
+    document.getElementById('voice-text').textContent = 'VOICE OFFLINE';
+    setMetric('voice','0','OFFLINE');
+    log('Voice recognition stopped','warn');
+    if(STATE.audioCtx) { STATE.audioCtx.close(); STATE.audioCtx = null; }
+  } else {
+    STATE.recognition.start(); STATE.listening = true;
+    btn.classList.add('active');
+    document.getElementById('voice-text').textContent = 'LISTENING... SAY "JARVIS" TO ACTIVATE';
+    setMetric('voice','80','STANDBY');
+    log('Voice recognition active','ok');
+    initAudioViz();
+  }
+}
+
+/* ─────────────────────────────────────────
+   AUDIO VISUALIZER
+───────────────────────────────────────── */
+function initAudioViz() {
+  if(STATE.audioCtx) return;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    STATE.audioCtx = new AudioContext();
+    const src = STATE.audioCtx.createMediaStreamSource(stream);
+    STATE.analyser = STATE.audioCtx.createAnalyser();
+    STATE.analyser.fftSize = 256;
+    src.connect(STATE.analyser);
+    drawVoiceCanvas();
+    drawWaveformCanvas();
+  }).catch(e=>log('Audio access denied','err'));
+}
+
+function drawVoiceCanvas() {
+  const canvas = document.getElementById('voice-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * devicePixelRatio || 200;
+  canvas.height = canvas.offsetHeight * devicePixelRatio || 36;
+  function loop() {
+    if(!STATE.listening || !STATE.analyser) return;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const buf = new Uint8Array(STATE.analyser.frequencyBinCount);
+    STATE.analyser.getByteFrequencyData(buf);
+    const bars = 32; const bw = canvas.width/bars;
+    for(let i=0;i<bars;i++) {
+      const val = buf[i*2] / 255;
+      const h = val * canvas.height;
+      ctx.fillStyle = `rgba(0,212,255,${0.4+val*0.6})`;
+      ctx.fillRect(i*bw+1, canvas.height-h, bw-2, h);
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function drawWaveformCanvas() {
+  const canvas = document.getElementById('waveform-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * devicePixelRatio || 400;
+  canvas.height = canvas.offsetHeight * devicePixelRatio || 80;
+  function loop() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if(STATE.analyser) {
+      const buf = new Uint8Array(STATE.analyser.fftSize);
+      STATE.analyser.getByteTimeDomainData(buf);
+      ctx.beginPath(); ctx.strokeStyle='rgba(0,212,255,0.7)'; ctx.lineWidth=1.5*devicePixelRatio;
+      const sw = canvas.width/buf.length;
+      buf.forEach((v,i)=>{ const y=(v/128-1)*(canvas.height/2)+canvas.height/2; i===0?ctx.moveTo(0,y):ctx.lineTo(i*sw,y); });
+      ctx.stroke();
+    } else {
+      // idle animation
+      ctx.beginPath(); ctx.strokeStyle='rgba(0,212,255,0.25)'; ctx.lineWidth=devicePixelRatio;
+      const t = Date.now()/1000;
+      for(let x=0;x<canvas.width;x++) {
+        const y = canvas.height/2 + Math.sin(x/canvas.width*Math.PI*6+t)*4 + Math.sin(x/canvas.width*Math.PI*12+t*1.5)*2;
+        x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+/* ─────────────────────────────────────────
+   RADAR CANVAS
+───────────────────────────────────────── */
+(function radarAnim() {
+  const canvas = document.getElementById('radar-canvas');
+  const ctx = canvas.getContext('2d');
+  let angle = 0; let points = [];
+  function resize() {
+    canvas.width = canvas.offsetWidth * devicePixelRatio || 200;
+    canvas.height = canvas.offsetHeight * devicePixelRatio || 120;
+  }
+  resize();
+  function draw() {
+    const W=canvas.width, H=canvas.height, cx=W/2, cy=H/2, r=Math.min(W,H)*0.45;
+    ctx.clearRect(0,0,W,H);
+    // rings
+    [1,.66,.33].forEach(s=>{ ctx.beginPath(); ctx.arc(cx,cy,r*s,0,Math.PI*2); ctx.strokeStyle='rgba(0,212,255,0.15)'; ctx.lineWidth=devicePixelRatio; ctx.stroke(); });
+    // crosshairs
+    ctx.strokeStyle='rgba(0,212,255,0.1)'; ctx.lineWidth=devicePixelRatio;
+    ctx.beginPath(); ctx.moveTo(cx-r,cy); ctx.lineTo(cx+r,cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx,cy-r); ctx.lineTo(cx,cy+r); ctx.stroke();
+    // sweep
+    const grd = ctx.createConicalGradient ? null : null;
+    ctx.save(); ctx.translate(cx,cy);
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,r,angle-0.8,angle);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0,212,255,0.12)';
+    ctx.fill();
+    // sweep line
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(angle)*r, Math.sin(angle)*r);
+    ctx.strokeStyle='rgba(0,212,255,0.8)'; ctx.lineWidth=1.5*devicePixelRatio; ctx.stroke();
+    ctx.restore();
+    // blips from hand data
+    points = points.filter(p=>{ p.life-=1; return p.life>0; });
+    points.forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,3*devicePixelRatio,0,Math.PI*2); ctx.fillStyle=`rgba(0,255,136,${p.life/30})`; ctx.fill(); });
+    angle = (angle + 0.04) % (Math.PI*2);
+    requestAnimationFrame(draw);
+  }
+  draw();
+  window._addRadarPoint = (nx,ny) => {
+    const canvas2 = document.getElementById('radar-canvas');
+    const W=canvas2.width, H=canvas2.height, cx=W/2, cy=H/2, r=Math.min(W,H)*0.45;
+    points.push({ x:cx+nx*r*2, y:cy+ny*r*2, life:30 });
+  };
+})();
+
+/* ─────────────────────────────────────────
+   CAMERA + MEDIAPIPE HANDS
+───────────────────────────────────────── */
+function toggleCamera() {
+  const btn = document.getElementById('btn-camera');
+  if(STATE.cameraOn) stopCamera(btn);
+  else startCamera(btn);
+}
+
+async function startCamera(btn) {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video:{width:320,height:240,facingMode:'user'}});
+    const video = document.getElementById('video');
+    video.srcObject = stream; STATE.mediaStream = stream;
+    STATE.cameraOn = true; btn.classList.add('active');
+    document.getElementById('gesture-status').textContent = 'INITIALIZING HAND TRACKING...';
+    setMetric('vision','60','BOOT');
+    log('Camera activated','ok');
+    await initHandTracking(video);
+  } catch(e) {
+    log('Camera access denied: '+e.message,'err');
+    addMsg('system','[ CAMERA ACCESS DENIED — CHECK PERMISSIONS ]');
+  }
+}
+
+function stopCamera(btn) {
+  if(STATE.mediaStream) STATE.mediaStream.getTracks().forEach(t=>t.stop());
+  if(STATE.camera) STATE.camera.stop();
+  STATE.cameraOn = false; STATE.camera = null;
+  btn.classList.remove('active');
+  document.getElementById('gesture-status').textContent = 'VISION OFFLINE';
+  setMetric('vision','0','OFFLINE');
+  log('Camera deactivated','warn');
+}
+
+async function initHandTracking(video) {
+  if(typeof Hands === 'undefined') {
+    log('MediaPipe not loaded — gesture tracking unavailable','warn');
+    document.getElementById('gesture-status').textContent = 'HAND TRACKING UNAVAILABLE';
+    setMetric('vision','30','LIMITED');
+    // still start basic camera draw
+    startBasicCamDraw(video);
+    return;
+  }
+
+  const canvas = document.getElementById('gesture-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+  hands.setOptions({ maxNumHands:2, modelComplexity:1, minDetectionConfidence:0.7, minTrackingConfidence:0.5 });
+
+  hands.onResults(results => {
+    canvas.width = video.videoWidth || 320;
+    canvas.height = video.videoHeight || 240;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    if(results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+      for(const lms of results.multiHandLandmarks) {
+        drawConnectors(ctx, lms, HAND_CONNECTIONS, {color:'rgba(0,212,255,0.6)',lineWidth:1.5});
+        drawLandmarks(ctx, lms, {color:'rgba(0,212,255,0.9)',lineWidth:1,radius:3});
+        const gesture = classifyGesture(lms);
+        document.getElementById('gesture-status').textContent = '✋ ' + gesture.toUpperCase();
+        if(gesture !== STATE.lastGesture && Date.now() - STATE.gestureLock > 2000) {
+          STATE.lastGesture = gesture; STATE.gestureLock = Date.now();
+          onGestureDetected(gesture);
+          log('Gesture: ' + gesture,'ok');
+        }
+        // radar blip
+        const wrist = lms[0];
+        window._addRadarPoint(wrist.x - 0.5, wrist.y - 0.5);
+        setMetric('vision','100','TRACKING');
+      }
+    } else {
+      document.getElementById('gesture-status').textContent = 'SCANNING...';
+      setMetric('vision','70','SCANNING');
+    }
+  });
+
+  const cam = new Camera(video, {
+    onFrame: async () => { await hands.send({image: video}); },
+    width:320, height:240
+  });
+  cam.start(); STATE.camera = cam;
+  setMetric('vision','100','ACTIVE');
+  log('Hand tracking initialized','ok');
+}
+
+function startBasicCamDraw(video) {
+  setMetric('vision','50','CAMERA ONLY');
+  document.getElementById('gesture-status').textContent = 'CAMERA ACTIVE (NO HAND AI)';
+}
+
+/* ─────────────────────────────────────────
+   GESTURE CLASSIFICATION
+───────────────────────────────────────── */
+function classifyGesture(lms) {
+  const tips = [4,8,12,16,20];
+  const mcp  = [2,5,9,13,17];
+
+  // finger extended? tip above mcp (lower y)
+  const extended = tips.map((tip,i) => {
+    if(i===0) return lms[tip].x < lms[mcp[i]].x; // thumb: horizontal
+    return lms[tip].y < lms[mcp[i]].y;
+  });
+  const [thumb,index,middle,ring,pinky] = extended;
+  const count = extended.filter(Boolean).length;
+
+  if(count===0) return 'fist';
+  if(count===5) return 'open hand';
+  if(!thumb&&index&&!middle&&!ring&&!pinky) return 'point';
+  if(!thumb&&index&&middle&&!ring&&!pinky) return 'peace / v';
+  if(thumb&&index&&!middle&&!ring&&!pinky) return 'gun / l-shape';
+  if(!thumb&&index&&!middle&&!ring&&pinky) return 'rock on';
+  if(thumb&&!index&&!middle&&!ring&&pinky) return 'call me / shaka';
+  if(!thumb&&!index&&!middle&&!ring&&pinky) return 'pinky';
+  if(thumb&&index&&middle&&ring&&!pinky) return 'four fingers';
+  if(count===1 && thumb) return 'thumbs up';
+  return `${count} fingers`;
+}
+
+function gestureFlash(msg) {
+  const el = document.getElementById('gesture-flash');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1500);
+}
+
+function onGestureDetected(gesture) {
+  gestureFlash(gesture.toUpperCase());
+  const responses = {
+    'open hand':   'Open hand detected. Ready to receive commands, Sir.',
+    'fist':        'Fist detected. Standing by.',
+    'point':       'Pointing gesture detected. Shall I follow that direction, Sir?',
+    'peace / v':   'Victory sign detected. Initiating celebration protocol.',
+    'thumbs up':   'Thumbs up confirmed. Glad you approve, Sir.',
+    'rock on':     'Rock on. Engaging music mode.',
+    'call me / shaka': 'Call me gesture detected. Shall I initiate a call, Sir?',
+    'gun / l-shape':  'Target lock gesture detected. Ready to assist.'
+  };
+  const resp = responses[gesture];
+  if(resp) { addMsg('jarvis', resp); speak(resp); }
+}
+
+/* ─────────────────────────────────────────
+   CAMERA SNAPSHOT FOR VISION ANALYSIS
+───────────────────────────────────────── */
+function captureFrame() {
+  const video = document.getElementById('video');
+  if(!video.srcObject) return null;
+  const c = document.createElement('canvas');
+  c.width = video.videoWidth || 320; c.height = video.videoHeight || 240;
+  c.getContext('2d').drawImage(video, 0, 0);
+  return c.toDataURL('image/jpeg',0.7).split(',')[1];
+}
+
+/* ─────────────────────────────────────────
+   INPUT HANDLING
+───────────────────────────────────────── */
+function sendText() {
+  const inp = document.getElementById('text-input');
+  const val = inp.value.trim();
+  if(!val) return;
+  inp.value = '';
+  addMsg('user', val);
+
+  // Vision analysis command
+  if((val.toLowerCase().includes('see') || val.toLowerCase().includes('look') || val.toLowerCase().includes('camera') || val.toLowerCase().includes('analyze') || val.toLowerCase().includes('what do you see')) && STATE.cameraOn) {
+    const frame = captureFrame();
+    if(frame) { askJarvis(val, frame); return; }
+  }
+  askJarvis(val);
+}
+
+document.getElementById('text-input').addEventListener('keydown', e => {
+  if(e.key==='Enter') sendText();
+});
+
+function quickCmd(cmd) {
+  addMsg('user', cmd);
+  // Vision commands
+  if((cmd.includes('see') || cmd.includes('camera')) && STATE.cameraOn) {
+    const frame = captureFrame(); if(frame) { askJarvis(cmd, frame); return; }
+  }
+  askJarvis(cmd);
+}
+
+function clearChat() {
+  document.getElementById('chat-display').innerHTML =
+    '<div class="msg msg-system"><div class="msg-text">[ CONVERSATION LOG CLEARED — NEURAL MEMORY RESET ]</div></div>';
+  STATE.history = []; log('Chat cleared','warn');
+}
+
+/* ─────────────────────────────────────────
+   SETTINGS MODAL
+───────────────────────────────────────── */
+function openModal() {
+  document.getElementById('api-key-input').value = STATE.apiKey;
+  document.getElementById('persona-input').value = STATE.persona;
+  document.getElementById('voice-speed').value = STATE.voiceSpeed;
+  document.getElementById('voice-pitch').value = STATE.voicePitch;
+  loadVoices();
+  document.getElementById('modal-bg').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('show'); }
+function saveSettings() {
+  STATE.apiKey = document.getElementById('api-key-input').value.trim();
+  STATE.persona = document.getElementById('persona-input').value.trim();
+  STATE.voiceSpeed = parseFloat(document.getElementById('voice-speed').value);
+  STATE.voicePitch = parseFloat(document.getElementById('voice-pitch').value);
+  STATE.voiceIdx = parseInt(document.getElementById('voice-select').value);
+  localStorage.setItem('jarvis_key', STATE.apiKey);
+  localStorage.setItem('jarvis_persona', STATE.persona);
+  localStorage.setItem('jarvis_speed', STATE.voiceSpeed);
+  localStorage.setItem('jarvis_pitch', STATE.voicePitch);
+  localStorage.setItem('jarvis_voice', STATE.voiceIdx);
+  closeModal();
+  setMetric('api', STATE.apiKey ? '100' : '0', STATE.apiKey ? 'LINKED' : 'NO KEY');
+  log('Configuration saved','ok');
+  if(STATE.apiKey) {
+    const msg = "Configuration updated. All systems are now online and ready, Sir.";
+    addMsg('jarvis', msg); speak(msg);
+  }
+}
+
+/* ─────────────────────────────────────────
+   BOOT SEQUENCE
+───────────────────────────────────────── */
+async function bootSequence() {
+  const msgs = [
+    'Initializing J.A.R.V.I.S. neural core...',
+    'Loading arc reactor diagnostics...',
+    'Calibrating voice recognition modules...',
+    'Establishing secure API uplink...',
+    'All systems nominal. J.A.R.V.I.S. is online.'
+  ];
+
+  for(let i=0;i<msgs.length;i++) {
+    await new Promise(r=>setTimeout(r,600));
+    log(msgs[i], i===msgs.length-1 ? 'ok' : '');
+    if(i===msgs.length-1) {
+      const welcome = "Good day, Sir. J.A.R.V.I.S. is fully operational. How may I assist you today?";
+      addMsg('jarvis', welcome);
+      if(STATE.apiKey) setMetric('api','100','LINKED');
+      setTimeout(()=>speak(welcome), 400);
+    }
+  }
+}
+
+drawWaveformCanvas();
+bootSequence();
+
+// Periodic idle effects
+setInterval(()=>{
+  if(Math.random()<0.3) log('[ SYS ] Neural sync: nominal');
+}, 15000);
+</script>
 </body>
 </html>
